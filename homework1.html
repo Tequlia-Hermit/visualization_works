@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片颜色聚类 · RGB/LAB 切换</title>
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #f5f7fc;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .card {
+            max-width: 1400px;
+            width: 100%;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.05);
+            padding: 28px 30px 34px;
+        }
+        h1 {
+            font-weight: 500;
+            font-size: 1.9rem;
+            letter-spacing: -0.5px;
+            color: #1a2639;
+            margin: 0 0 6px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .subtitle {
+            color: #5e6f8d;
+            margin-top: -4px;
+            margin-bottom: 24px;
+            font-size: 0.95rem;
+            border-left: 3px solid #4f7df3;
+            padding-left: 16px;
+            background: #f0f4ff;
+            border-radius: 0 12px 12px 0;
+            line-height: 1.5;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 16px 24px;
+            background: #f9faff;
+            padding: 14px 24px;
+            border-radius: 60px;
+            margin-bottom: 28px;
+            border: 1px solid #e6edf5;
+        }
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px 14px;
+            flex-wrap: wrap;
+        }
+        .control-group label {
+            font-weight: 500;
+            color: #2c3e5c;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .control-group input[type="number"] {
+            width: 76px;
+            padding: 8px 10px;
+            border: 1px solid #d0d9e8;
+            border-radius: 40px;
+            font-size: 0.95rem;
+            background: white;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.02);
+            transition: 0.15s;
+        }
+        .control-group input[type="number"]:focus {
+            border-color: #4f7df3;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(79, 125, 243, 0.2);
+        }
+        .control-group input[type="file"] {
+            display: none;
+        }
+        .file-label {
+            background: white;
+            border: 1px solid #d0d9e8;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #1f2a44;
+            cursor: pointer;
+            transition: 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+        .file-label:hover {
+            background: #edf3ff;
+            border-color: #4f7df3;
+        }
+        .btn {
+            background: #4f7df3;
+            border: none;
+            color: white;
+            font-weight: 500;
+            padding: 8px 24px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.15s;
+            box-shadow: 0 4px 8px rgba(79, 125, 243, 0.25);
+            border: 1px solid #4f7df3;
+            letter-spacing: 0.3px;
+        }
+        .btn:hover {
+            background: #3b66db;
+            transform: scale(0.97);
+            box-shadow: 0 6px 12px rgba(79, 125, 243, 0.3);
+        }
+        .btn-outline {
+            background: transparent;
+            color: #2c3e5c;
+            border: 1px solid #d0d9e8;
+            box-shadow: none;
+        }
+        .btn-outline:hover {
+            background: #f0f5ff;
+            border-color: #4f7df3;
+            color: #1f2a44;
+        }
+        .btn-active {
+            background: #eef3fc;
+            border-color: #4f7df3;
+            color: #1a2a4a;
+        }
+        .main-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            margin-top: 8px;
+        }
+        .left-panel {
+            flex: 1 1 320px;
+            min-width: 240px;
+            background: #fafcff;
+            border-radius: 24px;
+            border: 1px solid #ebf0f8;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+        }
+        .left-panel img {
+            max-width: 100%;
+            max-height: 420px;
+            border-radius: 16px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+            object-fit: contain;
+            background: #f0f3fa;
+        }
+        .left-panel .placeholder {
+            color: #8b9ab5;
+            font-size: 1rem;
+            text-align: center;
+            padding: 40px 20px;
+        }
+        .right-panel {
+            flex: 2 1 500px;
+            min-width: 300px;
+            background: #ffffff;
+            border-radius: 24px;
+            border: 1px solid #ebf0f8;
+            padding: 10px 8px 8px 8px;
+            height: 460px;
+        }
+        #chartMain {
+            width: 100%;
+            height: 100%;
+        }
+        .info-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 18px;
+            background: #fafcff;
+            padding: 10px 20px;
+            border-radius: 40px;
+            border: 1px solid #e6edf5;
+            font-size: 0.9rem;
+            color: #1f2a44;
+        }
+        .badge {
+            background: #eef3fc;
+            padding: 4px 16px;
+            border-radius: 40px;
+            display: inline-block;
+            font-weight: 500;
+        }
+        .footer-note {
+            margin-top: 22px;
+            font-size: 0.8rem;
+            color: #7b8aa3;
+            text-align: center;
+            border-top: 1px solid #eef3f9;
+            padding-top: 16px;
+        }
+        .color-space-group {
+            display: flex;
+            gap: 6px;
+        }
+        .color-space-group .btn {
+            padding: 6px 16px;
+            font-size: 0.8rem;
+            background: transparent;
+            color: #2c3e5c;
+            border: 1px solid #d0d9e8;
+            box-shadow: none;
+        }
+        .color-space-group .btn-active {
+            background: #4f7df3;
+            color: white;
+            border-color: #4f7df3;
+        }
+        @media (max-width: 760px) {
+            .controls { border-radius: 28px; flex-direction: column; align-items: stretch; gap: 12px; }
+            .control-group { justify-content: center; }
+            .right-panel { height: 340px; }
+            .left-panel { min-height: 200px; }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>
+        <span>🎨 图片颜色聚类</span>
+        <span style="font-size: 1rem; font-weight: 400; color: #5e6f8d; margin-left: auto;">RGB / LAB 可切换</span>
+    </h1>
+    <div class="subtitle">
+        上传图片 · 指定 K 值 · 聚类结果可视化 (均值色 & 像素数量)
+    </div>
+
+    <!-- 控制栏 -->
+    <div class="controls">
+        <div class="control-group">
+            <label>📁 图片
+                <input type="file" id="imageUpload" accept="image/*">
+                <span class="file-label" id="fileLabel">选择文件</span>
+            </label>
+            <span id="fileName" style="font-size:0.85rem; color:#4d627c; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">未选择</span>
+        </div>
+        <div class="control-group">
+            <label>K 值 <input type="number" id="kInput" min="2" max="20" value="5" step="1"></label>
+            <button class="btn" id="clusterBtn">🚀 聚类</button>
+        </div>
+        <div class="control-group">
+            <label>颜色空间</label>
+            <div class="color-space-group">
+                <button class="btn btn-active" id="spaceRgbBtn">RGB</button>
+                <button class="btn" id="spaceLabBtn">LAB</button>
+            </div>
+        </div>
+        <div class="control-group" style="gap:4px;">
+            <button class="btn btn-outline btn-active" id="switchPieBtn">🥧 饼图</button>
+            <button class="btn btn-outline" id="switchBarBtn">📊 柱状图</button>
+        </div>
+    </div>
+
+    <!-- 主体: 左图 + 右图表 -->
+    <div class="main-area">
+        <div class="left-panel" id="leftPanel">
+            <div class="placeholder" id="placeholderText">
+                <span style="font-size: 2.4rem; display: block; margin-bottom: 8px;">🖼️</span>
+                上传图片后显示预览
+            </div>
+            <img id="previewImg" style="display: none;" alt="预览">
+        </div>
+        <div class="right-panel">
+            <div id="chartMain"></div>
+        </div>
+    </div>
+
+    <!-- 信息条 -->
+    <div class="info-panel">
+        <span>📌 当前: <span id="chartTypeLabel">饼图</span> · <span id="spaceLabel">RGB</span></span>
+        <span><span class="badge" id="clusterStatus">等待上传</span></span>
+        <span id="pixelInfo">像素总数: -</span>
+    </div>
+    <div class="footer-note">
+        尚金朝 10245501440
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ---------- DOM ----------
+        const fileInput = document.getElementById('imageUpload');
+        const fileName = document.getElementById('fileName');
+        const kInput = document.getElementById('kInput');
+        const clusterBtn = document.getElementById('clusterBtn');
+        const switchPieBtn = document.getElementById('switchPieBtn');
+        const switchBarBtn = document.getElementById('switchBarBtn');
+        const spaceRgbBtn = document.getElementById('spaceRgbBtn');
+        const spaceLabBtn = document.getElementById('spaceLabBtn');
+        const chartTypeLabel = document.getElementById('chartTypeLabel');
+        const spaceLabel = document.getElementById('spaceLabel');
+        const clusterStatus = document.getElementById('clusterStatus');
+        const pixelInfo = document.getElementById('pixelInfo');
+        const previewImg = document.getElementById('previewImg');
+        const placeholderText = document.getElementById('placeholderText');
+
+        let chartMain = echarts.init(document.getElementById('chartMain'));
+
+        // 状态
+        let currentImageData = null;          // { pixels: [[r,g,b], ...], width, height }
+        let currentClusters = null;
+        let currentMode = 'pie';
+        let currentColorSpace = 'RGB';        // 'RGB' 或 'LAB'
+
+        // ---------- 颜色空间转换 (RGB <-> LAB) ----------
+        function rgbToLab(r, g, b) {
+            // 归一化
+            let rr = r / 255, gg = g / 255, bb = b / 255;
+            // 转换到 XYZ (D65)
+            let X = 0.412453 * rr + 0.357580 * gg + 0.180423 * bb;
+            let Y = 0.212671 * rr + 0.715160 * gg + 0.072169 * bb;
+            let Z = 0.019334 * rr + 0.119193 * gg + 0.950227 * bb;
+            // 阈值
+            const epsilon = 0.008856;
+            const kappa = 903.3;
+            function f(t) {
+                return t > epsilon ? Math.pow(t, 1/3) : (kappa * t + 16) / 116;
+            }
+            let fx = f(X), fy = f(Y), fz = f(Z);
+            let L = 116 * fy - 16;
+            let a = 500 * (fx - fy);
+            let bVal = 200 * (fy - fz);
+            return [L, a, bVal];
+        }
+
+        function labToRgb(L, a, b) {
+            // 逆转换 (用于显示均值色)
+            const epsilon = 0.008856;
+            const kappa = 903.3;
+            let fy = (L + 16) / 116;
+            let fx = a / 500 + fy;
+            let fz = fy - b / 200;
+            let X = fx > epsilon ? Math.pow(fx, 3) : (116 * fx - 16) / kappa;
+            let Y = fy > epsilon ? Math.pow(fy, 3) : L / kappa;
+            let Z = fz > epsilon ? Math.pow(fz, 3) : (116 * fz - 16) / kappa;
+            // XYZ -> RGB
+            let r =  3.240479 * X - 1.537150 * Y - 0.498535 * Z;
+            let g = -0.969256 * X + 1.875992 * Y + 0.041556 * Z;
+            let bVal = 0.055648 * X - 0.204043 * Y + 1.057311 * Z;
+            r = Math.max(0, Math.min(1, r));
+            g = Math.max(0, Math.min(1, g));
+            bVal = Math.max(0, Math.min(1, bVal));
+            return [Math.round(r * 255), Math.round(g * 255), Math.round(bVal * 255)];
+        }
+
+        // 将像素数组转为 LAB 或 RGB
+        function convertPixels(pixels, toSpace) {
+            if (toSpace === 'RGB') return pixels.map(p => [...p]);
+            else {
+                return pixels.map(([r,g,b]) => rgbToLab(r, g, b));
+            }
+        }
+
+        // 将聚类中心 (可能是LAB) 转为 RGB 用于显示
+        function centerToRGB(center, space) {
+            if (space === 'RGB') {
+                return center.map(v => Math.round(Math.max(0, Math.min(255, v))));
+            } else {
+                // LAB -> RGB
+                const [L, a, b] = center;
+                return labToRgb(L, a, b);
+            }
+        }
+
+        // ---------- 提取像素 (固定返回 RGB) ----------
+        function extractPixelsFromImage(img) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            let w = img.width, h = img.height;
+            const MAX = 400;
+            if (w > MAX || h > MAX) {
+                const ratio = Math.min(MAX / w, MAX / h);
+                w = Math.floor(w * ratio);
+                h = Math.floor(h * ratio);
+            }
+            canvas.width = w;
+            canvas.height = h;
+            ctx.drawImage(img, 0, 0, w, h);
+            const imageData = ctx.getImageData(0, 0, w, h);
+            const data = imageData.data;
+            const pixels = [];
+            for (let i = 0; i < data.length; i += 4) {
+                pixels.push([data[i], data[i+1], data[i+2]]);
+            }
+            return { pixels, width: w, height: h };
+        }
+
+        // ---------- K-means (在指定空间上聚类) ----------
+        function kmeans(pixels, K, maxIter = 30) {
+            if (pixels.length === 0) return [];
+            if (K > pixels.length) K = pixels.length;
+            
+            const centroids = [];
+            const usedIdx = new Set();
+            while (centroids.length < K) {
+                const idx = Math.floor(Math.random() * pixels.length);
+                if (!usedIdx.has(idx)) {
+                    usedIdx.add(idx);
+                    centroids.push([...pixels[idx]]);
+                }
+            }
+
+            let labels = new Array(pixels.length).fill(0);
+            let changed = true;
+            let iter = 0;
+            while (changed && iter < maxIter) {
+                changed = false;
+                iter++;
+                for (let i = 0; i < pixels.length; i++) {
+                    const p = pixels[i];
+                    let minDist = Infinity;
+                    let best = 0;
+                    for (let c = 0; c < centroids.length; c++) {
+                        const d = squaredEuclidean(p, centroids[c]);
+                        if (d < minDist) {
+                            minDist = d;
+                            best = c;
+                        }
+                    }
+                    if (labels[i] !== best) {
+                        labels[i] = best;
+                        changed = true;
+                    }
+                }
+                const dim = pixels[0].length;
+                const sums = Array.from({ length: K }, () => new Array(dim).fill(0));
+                const counts = new Array(K).fill(0);
+                for (let i = 0; i < pixels.length; i++) {
+                    const c = labels[i];
+                    for (let d = 0; d < dim; d++) {
+                        sums[c][d] += pixels[i][d];
+                    }
+                    counts[c]++;
+                }
+                for (let c = 0; c < K; c++) {
+                    if (counts[c] > 0) {
+                        centroids[c] = sums[c].map(v => v / counts[c]);
+                    } else {
+                        const idx = Math.floor(Math.random() * pixels.length);
+                        centroids[c] = [...pixels[idx]];
+                    }
+                }
+            }
+
+            const clusters = [];
+            for (let c = 0; c < K; c++) {
+                const clusterPixels = [];
+                for (let i = 0; i < pixels.length; i++) {
+                    if (labels[i] === c) clusterPixels.push(pixels[i]);
+                }
+                clusters.push({
+                    center: centroids[c],
+                    count: clusterPixels.length,
+                    pixels: clusterPixels,
+                });
+            }
+            clusters.sort((a,b) => b.count - a.count);
+            return clusters;
+        }
+
+        function squaredEuclidean(a, b) {
+            let sum = 0;
+            for (let i = 0; i < a.length; i++) {
+                sum += (a[i] - b[i]) ** 2;
+            }
+            return sum;
+        }
+
+        // ---------- 渲染图表 ----------
+        function renderChart(clusters, mode, space) {
+            if (!clusters || clusters.length === 0) {
+                chartMain.clear();
+                clusterStatus.textContent = '无数据';
+                return;
+            }
+
+            // 将聚类中心转为 RGB 用于显示 (无论是RGB还是LAB空间，都转为RGB色块)
+            const chartData = clusters.map((c) => {
+                const rgbCenter = centerToRGB(c.center, space);
+                const [r,g,b] = rgbCenter.map(v => Math.round(Math.max(0, Math.min(255, v))));
+                const hex = `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+                // 显示标签：如果是RGB空间显示RGB值，如果是LAB空间显示LAB值
+                let label;
+                if (space === 'RGB') {
+                    label = `RGB(${Math.round(c.center[0])},${Math.round(c.center[1])},${Math.round(c.center[2])})`;
+                } else {
+                    label = `LAB(${c.center[0].toFixed(1)},${c.center[1].toFixed(1)},${c.center[2].toFixed(1)})`;
+                }
+                return {
+                    name: label,
+                    value: c.count,
+                    itemStyle: { color: hex },
+                };
+            });
+
+            if (mode === 'pie') {
+                const option = {
+                    tooltip: { trigger: 'item', formatter: function(params) {
+                        return `${params.name}<br/>数量: ${params.value} 像素 (${params.percent}%)<br/>色块: ${params.color}`;
+                    }},
+                    legend: { orient: 'vertical', left: 'left', top: 'center', itemWidth: 14, itemHeight: 14 },
+                    series: [{
+                        type: 'pie',
+                        radius: ['38%', '70%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+                        label: { show: true, formatter: '{b}\n{d}%', fontSize: 10 },
+                        emphasis: { scale: true, label: { show: true } },
+                        data: chartData,
+                    }]
+                };
+                chartMain.setOption(option, true);
+                chartTypeLabel.textContent = '饼图';
+            } else {
+                const option = {
+                    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function(params) {
+                        const p = params[0];
+                        return `${p.name}<br/>像素数量: ${p.value}`;
+                    }},
+                    grid: { left: '10%', right: '6%', top: '12%', bottom: '18%' },
+                    xAxis: {
+                        type: 'category',
+                        data: chartData.map(d => d.name),
+                        axisLabel: { rotate: 25, fontSize: 10, interval: 0, width: 80, overflow: 'break' },
+                    },
+                    yAxis: { type: 'value', name: '像素数量' },
+                    series: [{
+                        type: 'bar',
+                        data: chartData.map(d => ({ value: d.value, itemStyle: d.itemStyle })),
+                        barWidth: '45%',
+                        label: { show: true, position: 'top', fontSize: 10 },
+                    }]
+                };
+                chartMain.setOption(option, true);
+                chartTypeLabel.textContent = '柱状图';
+            }
+
+            const total = clusters.reduce((sum, c) => sum + c.count, 0);
+            clusterStatus.textContent = `K=${clusters.length} 聚类完成 (${space})`;
+            pixelInfo.textContent = `像素总数: ${total}`;
+            spaceLabel.textContent = space;
+        }
+
+        // ---------- 聚类主流程 (使用当前颜色空间) ----------
+        function performClustering() {
+            if (!currentImageData) {
+                alert('请先上传一张图片！');
+                return;
+            }
+            let K = parseInt(kInput.value, 10);
+            if (isNaN(K) || K < 2) K = 2;
+            if (K > 20) K = 20;
+            kInput.value = K;
+
+            const rgbPixels = currentImageData.pixels;
+            if (rgbPixels.length === 0) return;
+
+            // 转换到目标颜色空间
+            const space = currentColorSpace;
+            const pixels = convertPixels(rgbPixels, space);
+            const clusters = kmeans(pixels, K);
+            currentClusters = clusters;
+            renderChart(clusters, currentMode, space);
+        }
+
+        // ---------- 加载图片 ----------
+        function loadImageFile(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    previewImg.src = e.target.result;
+                    previewImg.style.display = 'block';
+                    placeholderText.style.display = 'none';
+
+                    const { pixels, width, height } = extractPixelsFromImage(img);
+                    currentImageData = { pixels, width, height };
+                    fileName.textContent = file.name.length > 20 ? file.name.slice(0,18)+'…' : file.name;
+                    clusterStatus.textContent = '图片已加载，点击聚类';
+                    pixelInfo.textContent = `像素总数: ${pixels.length}`;
+                    performClustering();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ---------- 事件绑定 ----------
+        fileInput.addEventListener('change', function(e) {
+            if (this.files && this.files[0]) {
+                loadImageFile(this.files[0]);
+            }
+        });
+
+        clusterBtn.addEventListener('click', performClustering);
+
+        // 切换图表
+        function setMode(mode) {
+            currentMode = mode;
+            if (mode === 'pie') {
+                switchPieBtn.classList.add('btn-active');
+                switchBarBtn.classList.remove('btn-active');
+            } else {
+                switchBarBtn.classList.add('btn-active');
+                switchPieBtn.classList.remove('btn-active');
+            }
+            if (currentClusters) {
+                renderChart(currentClusters, mode, currentColorSpace);
+            } else {
+                chartTypeLabel.textContent = mode === 'pie' ? '饼图' : '柱状图';
+            }
+        }
+
+        // 切换颜色空间
+        function setColorSpace(space) {
+            if (space === currentColorSpace) return;
+            currentColorSpace = space;
+            if (space === 'RGB') {
+                spaceRgbBtn.classList.add('btn-active');
+                spaceLabBtn.classList.remove('btn-active');
+            } else {
+                spaceLabBtn.classList.add('btn-active');
+                spaceRgbBtn.classList.remove('btn-active');
+            }
+            if (currentImageData) {
+                performClustering();
+            } else {
+                spaceLabel.textContent = space;
+            }
+        }
+
+        switchPieBtn.addEventListener('click', function() { setMode('pie'); });
+        switchBarBtn.addEventListener('click', function() { setMode('bar'); });
+        spaceRgbBtn.addEventListener('click', function() { setColorSpace('RGB'); });
+        spaceLabBtn.addEventListener('click', function() { setColorSpace('LAB'); });
+
+        // 窗口自适应
+        window.addEventListener('resize', () => { chartMain.resize(); });
+
+        // 初始化
+        clusterStatus.textContent = '请上传图片';
+        pixelInfo.textContent = '像素总数: -';
+        chartTypeLabel.textContent = '饼图';
+        spaceLabel.textContent = 'RGB';
+        switchPieBtn.classList.add('btn-active');
+        spaceRgbBtn.classList.add('btn-active');
+
+        // 双击图表重置为饼图
+        document.getElementById('chartMain').addEventListener('dblclick', function() {
+            setMode('pie');
+        });
+
+        console.log('');
+    })();
+</script>
+</body>
+</html>
